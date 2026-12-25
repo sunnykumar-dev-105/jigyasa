@@ -580,7 +580,7 @@ function App() {
         )}
         {(screen === "study" || screen === "saved") && session && (
           <Lesson
-            key={session.id}
+            key={screen + session.id}
             session={session}
             update={update}
             save={(s) => store([s, ...notes.filter((n) => n.id !== s.id)])}

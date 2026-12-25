@@ -131,9 +131,58 @@ test("reports missing service or exhausted budget without inventing a lesson", a
 test("follow-up mode has separate validation", async () => {
   const opts = { endpoint: "ask" };
   assert.equal((await worker.fetch(post(base, opts), env())).status, 400);
-  const req = post({ ...base, question: "Can it happen in shade?" }, opts);
+  const req = post(
+    { ...base, lang: "en", question: "Can it happen in shade?" },
+    opts,
+  );
   assert.deepEqual(
     await (await worker.fetch(req, env({ answer: "Yes." }))).json(),
     { answer: "Yes." },
   );
+});
+test("regenerate a transliterated Hindi lesson only once", async () => {
+  const provider = env();
+  const wrong = { ...lesson, explain: "Paani bhaap banta hai" };
+  let requests = 0;
+  provider.AI.run = async (_, input) => {
+    assert.match(input.messages[0].content, /Devanagari/);
+    return { response: ++requests === 1 ? wrong : lesson };
+  };
+  const res = await worker.fetch(post(), provider);
+  assert.equal(requests, 2);
+  assert.deepEqual(await res.json(), lesson);
+});
+test("bad output cannot cause unbounded retries", async () => {
+  const provider = env();
+  let calls = 0;
+  provider.AI.run = async () => {
+    calls++;
+    return { response: "{" };
+  };
+  assert.equal((await worker.fetch(post(), provider)).status, 502);
+  assert.equal(calls, 2);
+});
+test("short answers stay in the requested script", async () => {
+  for (const [lang, answer] of Object.entries({
+    hi: "हाँ।",
+    mr: "होय.",
+    te: "అవును.",
+    ta: "ஆம்.",
+    bn: "হ্যাঁ।",
+  })) {
+    const req = post(
+      { ...base, lang, question: "Does it dry?" },
+      { endpoint: "ask" },
+    );
+    assert.deepEqual(await (await worker.fetch(req, env({ answer }))).json(), {
+      answer,
+    });
+  }
+});
+test("English key idea does not depend on a generated mixed-language sentence", async () => {
+  const material = { ...sample("en"), bridge: "do bhasha" };
+  const actual = await (
+    await worker.fetch(post({ ...base, lang: "en" }), env(material))
+  ).json();
+  assert.equal(actual.bridge, material.foundation);
 });

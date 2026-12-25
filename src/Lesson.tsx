@@ -602,7 +602,11 @@ export function Lesson({
                 <h3>{t("तीन ज़रूरी शब्द", "Three key terms")}</h3>
                 <Terms p={p} />
                 <div className="tabs">
-                  {["Mix", "Simple English", "Exam English"].map((label, i) => (
+                  {[
+                    s.lang === "en" ? "Key idea" : "Mix",
+                    "Simple English",
+                    "Exam English",
+                  ].map((label, i) => (
                     <button
                       key={i}
                       aria-pressed={stage === i}
