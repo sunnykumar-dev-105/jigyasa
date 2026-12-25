@@ -5,17 +5,24 @@ A multilingual study companion for classes 6–12. A learner can bring a school 
 ## How to study
 
 1. Open the hosted app on a phone or computer. Choose Hindi, Bengali, Marathi, Tamil, Telugu or English. Class is optional. The app uses the material to estimate the level when class is left blank.
-2. Type a topic, paste text or a screenshot, take a photo, or choose images or a PDF. Check the extracted text, correct errors and remove any names or private information. Starting a new upload replaces the current draft.
+2. Type a topic, paste text or a screenshot, take a photo, or choose images or a PDF. Set **Photo language** to the printed language on the page. You can read an English page while learning in Hindi. Check the extracted text, correct errors and remove any names or private information. Starting a new upload replaces the current draft.
 3. Tap **मुझे समझाओ / Teach me**. For a long chapter, pick a section. Page numbers help you find your place.
 4. Answer four short questions about the concept, a real situation, an English term and a sentence. Choose **Not sure yet** when needed. Pick a diagram, example or glossary as your starting point.
 5. Open **Learn** to see an explanation, review missed questions and ask a follow-up. Later sections can reuse the first check. Switch this off on the section list or restart the check in a lesson.
 6. In **English**, move from mixed phrasing to simple English to an exam answer. Tap the speaker for pronunciation on supported devices. **Practice** includes two new questions and space to write and compare your own answer.
 7. In **Notes**, save a lesson in this browser, copy the notes or use **Print / PDF**. On the section list, open the combined notes for all studied sections to print them together. Use **My notes** to reopen or delete saved lessons.
 
+## Camera and revision tips
+
+- Take a straight, focused photo in even light. The first scan downloads the selected language data. The app adjusts lighting and small tilts, then reuses the OCR engine for consecutive scans. Review flagged words and always double-check units and numbers.
+- For a crowded page, open **Review & crop**. Drag over a single paragraph, rotate if needed, then tap **Read selection**. This replaces the page text. **Restore previous text** undoes the last rescan. The same controls work on scanned PDF pages.
+- Notes include key ideas, a three-step flow, an example, vocabulary and a practice sheet with an answer key. Selected lessons include illustrations. Try changing time in a velocity graph for uniform acceleration from rest (give acceleration in m/s² and time in seconds), or switching the lamp in a parallel circuit. Other topics use a keyword map. Print captures a static diagram.
+- **Share app** sends the home link without the student's notes. **Install Jigyasa** opens an installation prompt or shows home-screen instructions for supported devices.
+
 ## What runs where
 
 - React, TypeScript, Vite and Tailwind CSS power the responsive interface. The app can be added to the home screen from supported browsers. No student account or local server is required.
-- PDF.js extracts selectable text. Tesseract.js reads printed English from photos and scanned pages on the device. Files stay in the browser. Check handwriting, formulas, diagrams, mixed layouts and other scripts manually. Use selectable text or paste for regional scripts.
+- PDF.js extracts selectable text. Tesseract.js reads printed English, Hindi, Bengali, Marathi, Tamil or Telugu from photos and scanned pages on the device. Files stay in the browser. Handwriting, formulas, tables and mixed scripts can be misread. Prefer selectable text when available.
 - One import supports up to 10 pages, 50 MB per file and 100,000 total characters. Long pages are divided into smaller sections. Only the section you open, the language, optional class and any follow-up question go to the Cloudflare Worker.
 - The Worker requests structured material from Workers AI with Gemma 4. The browser uses the answers to select the starting depth, learning format, vocabulary support and English level. Answers to the checks stay on the device. Scores are informal learning cues.
 - Guided lessons and saved notes can reopen after the first successful online load and cache installation. There are four guided topics in Hindi and one in each other language. Some controls use English. New AI explanations and follow-ups need a connection and available quota. Verify important facts against a textbook.
@@ -40,8 +47,16 @@ Use the Workers Free plan to stay within the [free AI allocation](https://develo
 
 This repository includes no automatic deployment workflow. Keep deployment manual and review changes, including install scripts, before running them. Never commit credentials or share a Cloudflare login. A collaborator can use a fork and a separate Cloudflare account to run an independent copy.
 
+For an existing clone, review the incoming changes and run the following from the project folder with your own Cloudflare login.
+
+```sh
+git pull --ff-only origin main && npm ci && npm test && npm run deploy
+```
+
+After deployment, reopen the app and check for the photo language picker. Try the same photo as before, then request a new lesson and a follow-up to verify the live AI connection.
+
 ## Development and checks
 
 - `npm run dev` serves the frontend. For full-stack development after Cloudflare login, run `npm run build` followed by `npm start`. The AI binding runs remotely and uses account quota even in local development.
-- `npm test` checks section splitting, learning paths, guided material, request validation, error handling and the Worker contract using a test binding.
+- `npm test` checks image cleanup, diagram calculations, section splitting, learning paths, guided material, request validation, error handling and the Worker contract using a test binding.
 - `npm run build` prepares OCR assets and app icons, checks TypeScript and builds the offline asset list. `npx wrangler deploy --dry-run` checks packaging without publishing.

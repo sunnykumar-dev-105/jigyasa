@@ -1,3 +1,5 @@
+import { Visual, FlowIcon } from "./Visual";
+import { figureFor, revisionPack, values } from "./figures";
 import { useEffect, useState, useRef, lazy, Suspense } from "react";
 import {
   ArrowLeft,
@@ -92,7 +94,10 @@ function Flow({ p }: { p: Pack }) {
     <div className="flow">
       {p.steps.map((s, i) => (
         <button key={i} aria-pressed={active === i} onClick={() => open(i)}>
-          <b>{i + 1}</b>
+          <b>
+            <FlowIcon index={i} />
+            {i + 1}
+          </b>
           <strong>
             <Text value={s.label} />
           </strong>
@@ -198,10 +203,35 @@ function Notes({
   save?: (s: Session) => boolean;
 }) {
   const [notice, setNotice] = useState("");
-  const p = s.pack;
-  const bullets = [p.foundation, p.explain, p.example];
+  const p = revisionPack(s.part.source, s.pack, s.lang);
+  const bullets = p.takeaways ?? [
+    p.foundation,
+    ...p.explain.split(/(?<=[।!?]|\.(?=\s+[A-Z]))\s+/u).filter(Boolean),
+  ];
+  const figure = figureFor(s.part.source, p, s.picture);
+  let worked = "";
+  if (figure.kind === "motion") {
+    const { velocity, distance } = values(figure.a, figure.seconds);
+    worked = "v = at = " + velocity + " m/s · s = ½at² = " + distance + " m";
+  }
+  if (figure.kind === "parallel") worked = "V₁ = V₂ · I = I₁ + I₂";
+  const pitfalls =
+    p.pitfall ||
+    (figure.kind === "motion"
+      ? t(
+          "त्वरण वेग में बदलाव की दर है। दिशा बदलने पर चाल समान रहते हुए भी त्वरण हो सकता है।",
+          "Acceleration measures change in velocity. Turning can cause acceleration even at constant speed.",
+        )
+      : figure.kind === "parallel"
+        ? t(
+            "समान वोल्टेज का अर्थ समान शक्ति नहीं है। स्थिर प्रतिरोध के लिए P = V²/R है।",
+            "Equal voltage does not imply equal power. For a resistor, P = V²/R.",
+          )
+        : "");
   const content = [
     p.title,
+    worked,
+    p.example,
     ...bullets.map((b) => "• " + b),
     ...p.steps.map((a, i) => i + 1 + ". " + a.label + " — " + a.detail),
     ...p.words.map((a) => a.english + " — " + a.meaning),
@@ -209,7 +239,14 @@ function Notes({
     p.simpleEnglish,
     p.write,
     p.modelAnswer,
-  ].join("\n\n");
+    pitfalls,
+    p.transfer.question,
+    p.transfer.correct,
+    p.englishCheck.question,
+    p.englishCheck.correct,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   async function copy() {
     try {
       await navigator.clipboard.writeText(content);
@@ -264,6 +301,16 @@ function Notes({
           {notice}
         </p>
       )}
+      <div className="noteHeading">
+        <img src="/logo.svg" alt="" />
+        Jigyasa ·{" "}
+        {s.grade
+          ? t("कक्षा ", "Class ") + s.grade
+          : t("रिविज़न", "Revision")}{" "}
+        <span>
+          {t("पेज", "Page")} {s.part.page}
+        </span>
+      </div>
       <h3>{t("याद रखने की बातें", "Key ideas")}</h3>
       <ul>
         {bullets.map((s, i) => (
@@ -272,25 +319,74 @@ function Notes({
           </li>
         ))}
       </ul>
+      <Visual s={s} t={t} />
       <h3>{t("एक नज़र में", "Steps")}</h3>
       <Flow p={p} />
-      <h3>{t("ज़रूरी शब्द", "Words")}</h3>
-      <Terms p={p} />
-      <div className="box">
+      <div className="worked">
+        <strong>{t("उदाहरण से समझो", "Example")}</strong>
         <p>
-          <Text value={p.bridge} />
+          <Text value={p.example} />
         </p>
-        <strong>
-          <Text value={p.simpleEnglish} />
-        </strong>
       </div>
-      <h3>{t("लिखकर देखो", "Write it out")}</h3>
-      <strong>
-        <Text value={p.write} />
-      </strong>
-      <p>
-        <Text value={p.modelAnswer} />
-      </p>
+      {pitfalls && (
+        <div className="pitfall">
+          <b>{t("यह गलती मत करना", "Watch out")}</b>
+          <p>
+            <Text value={pitfalls} />
+          </p>
+        </div>
+      )}
+      <div className="revisionPractice">
+        <div className="noteHeading">
+          <img src="/logo.svg" alt="" />
+          {t("अभ्यास पत्र", "Practice sheet")}
+          <span>{p.title}</span>
+        </div>
+        <h3>{t("ज़रूरी शब्द", "Words")}</h3>
+        <Terms p={p} />
+        <div className="box">
+          <p>
+            <Text value={p.bridge} />
+          </p>
+          <strong>
+            <Text value={p.simpleEnglish} />
+          </strong>
+        </div>
+        <h3>{t("बिना देखे हल करो", "Check your understanding")}</h3>
+        {[p.transfer, p.englishCheck].map((q, i) => (
+          <div key={i} className="quickTest">
+            <b>{i + 1}. </b>
+            <Text value={q.question} />
+            <div>
+              {(i === 0
+                ? [q.distractor, q.correct]
+                : [q.correct, q.distractor]
+              ).map((text, k) => (
+                <span key={k}>
+                  {k === 0 ? "A" : "B"} · <Text value={text} />
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="exam">
+          <h3>{t("लिखकर देखो", "Write it out")}</h3>
+          <strong>
+            <Text value={p.write} />
+          </strong>
+          <div className="writingLines" aria-hidden="true" />
+        </div>
+        <div className="solutions">
+          <b>{t("उत्तर मिलाओ", "Compare answers")}</b>
+          <p>
+            1. <Text value={p.transfer.correct} /> · 2.{" "}
+            <Text value={p.englishCheck.correct} />
+          </p>
+          <p>
+            <Text value={p.modelAnswer} />
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -478,6 +574,13 @@ export function Lesson({
       ) : (
         <>
           <h2>{p.title}</h2>
+          <div className="studyProgress">
+            <span>{t("शुरुआती जाँच पूरी", "Check complete")}</span>
+            <progress value={5 + s.practice.length} max={7} />
+            <span>
+              {t("अभ्यास", "Practice")} {s.practice.length}/2
+            </span>
+          </div>
           <div className="tabs mainTabs">
             {views.map((name, i) => {
               const Icon = navIcons[i];
@@ -525,6 +628,12 @@ export function Lesson({
                     <Text value={p.foundation} />
                   </p>
                 </details>
+                {a[0] !== 1 && !s.inherited && (
+                  <div className="hintLine">
+                    <b>{t("पहला सुराग", "A clue")}</b>{" "}
+                    <Text value={p.basics.hint} />
+                  </div>
+                )}
                 <p className="lead">
                   <Text value={p.explain} />
                 </p>
@@ -544,7 +653,10 @@ export function Lesson({
                   ))}
                 </div>
                 {tab === 0 ? (
-                  <Flow p={p} />
+                  <>
+                    <Visual s={s} t={t} interactive />
+                    <Flow p={p} />
+                  </>
                 ) : tab === 1 ? (
                   <div className="box">
                     {s.picture && (
@@ -593,6 +705,12 @@ export function Lesson({
                       </div>
                     ))}
                   </details>
+                )}
+                {p.pitfall && (
+                  <div className="pitfall">
+                    <b>{t("ध्यान रखो", "Watch out")}</b>{" "}
+                    <Text value={p.pitfall} />
+                  </div>
                 )}
                 <AskAgain s={s} t={t} />
               </>

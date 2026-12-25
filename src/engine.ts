@@ -23,6 +23,8 @@ export const tests = [
   "englishCheck",
 ] as const;
 export type Pack = Record<(typeof tests)[number], Quiz> & {
+  takeaways?: string[];
+  pitfall?: string;
   title: string;
   foundation: string;
   explain: string;
@@ -62,6 +64,11 @@ export function isPack(x: any): x is Pack {
       "write",
       "modelAnswer",
     ].every((k) => good(x[k])) &&
+    (x.takeaways === undefined ||
+      (Array.isArray(x.takeaways) &&
+        x.takeaways.length === 3 &&
+        x.takeaways.every(good))) &&
+    (x.pitfall === undefined || good(x.pitfall)) &&
     tests.every((k) => valid(x[k])) &&
     Array.isArray(x.steps) &&
     x.steps.length === 3 &&

@@ -3,7 +3,16 @@ mkdirSync("public/ocr", { recursive: true });
 for (const path of [
   "tesseract.js/dist/worker.min.js",
   "tesseract.js-core/tesseract-core-lstm.wasm.js",
-  "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz",
+  "tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
+  "tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js",
+  ...["eng", "hin", "ben", "mar", "tam", "tel"].map(
+    (code) =>
+      "@tesseract.js-data/" +
+      code +
+      "/4.0.0_best_int/" +
+      code +
+      ".traineddata.gz",
+  ),
 ]) {
   copyFileSync("node_modules/" + path, "public/ocr/" + path.split("/").pop());
 }

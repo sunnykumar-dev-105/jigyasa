@@ -186,3 +186,77 @@ test("English key idea does not depend on a generated mixed-language sentence", 
   ).json();
   assert.equal(actual.bridge, material.foundation);
 });
+
+import { tilt, clean } from "../src/pixels.ts";
+import { motion, values, figureFor, revisionPack } from "../src/figures.ts";
+
+test("tilt follows lines of text on a rotated page", () => {
+  const w = 400,
+    h = 240,
+    buf = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let row = 40; row < 200; row += 25)
+    for (let x = 15; x < w - 15; x++) {
+      if (x % 9 < 3) continue;
+      for (let y = 0; y < 6; y++)
+        buf[((Math.round((x - 200) * 0.12) + row + y) * w + x) * 4 + 1] = 45;
+    }
+  assert.ok(Math.abs(tilt(buf, w, h) - 6.84) < 0.6);
+});
+test("normalize paper and dark ink across uneven lighting", () => {
+  const w = 320,
+    h = 120,
+    buf = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let i = 0; i < w * h; i++) {
+    const x = i % w,
+      v = x % 40 === 0 ? 20 : 100 + x / 3;
+    for (let j = 0; j < 3; j++) buf[4 * i + j] = v;
+  }
+  clean(buf, w, h, false);
+  for (const x of [40, 240]) {
+    assert.equal(buf[x * 4], 0);
+    assert.equal(buf[(x + 6) * 4], 255);
+  }
+});
+test("a graph uses only explicit constant acceleration data with consistent units", () => {
+  const a = motion(
+    "A car starts from rest with uniform acceleration of 2 m/s² for 5 seconds.",
+  );
+  assert.deepEqual(a, { a: 2, seconds: 5 });
+  assert.deepEqual(values(a.a, a.seconds), { velocity: "10", distance: "25" });
+  assert.deepEqual(values(3, 4), { velocity: "12", distance: "24" });
+  assert.equal(
+    motion("From rest with uniform acceleration 2 m/s² for 3 minutes."),
+    undefined,
+  );
+  assert.equal(
+    motion("From rest with uniform acceleration 2 m/s² for 5 s and 10 s."),
+    undefined,
+  );
+  assert.equal(
+    motion("Non-uniform acceleration from rest of 3 m/s² for 2 seconds"),
+    undefined,
+  );
+});
+test("distinguish electrical branches from parallel geometry", () => {
+  const p = { ...lesson, title: "Test", simpleEnglish: "topic" };
+  assert.equal(
+    figureFor("How is current divided in parallel branches?", p).kind,
+    "parallel",
+  );
+  assert.equal(figureFor("Parallel lines do not meet", p).kind, "map");
+});
+test("saved Hindi lessons gain calculated revision points without mutating other languages", () => {
+  const source = "From rest with uniform acceleration 4 m/s² for 3 s.";
+  const saved = { ...lesson, takeaways: undefined };
+  assert.match(
+    revisionPack(source, saved, "hi").takeaways[2],
+    /12 m\/s.*18 मीटर/,
+  );
+  assert.equal(saved.takeaways, undefined);
+  assert.equal(revisionPack(source, saved, "ta"), saved);
+  const fresh = { ...saved, takeaways: ["a", "b", "c"] };
+  assert.deepEqual(
+    revisionPack(source, fresh, "hi").takeaways,
+    fresh.takeaways,
+  );
+});

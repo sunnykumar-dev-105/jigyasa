@@ -1,3 +1,7 @@
+import { SourceLanguage, PhotoTools } from "./PhotoTools";
+import { AppTools, Loading } from "./AppTools";
+import { warm, type Crop } from "./scanner";
+import type { ScanSource } from "./files";
 import { useState, useEffect, useRef, type ChangeEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,7 +16,6 @@ import {
   GraduationCap,
   Trash2,
   X,
-  LoaderCircle,
   ShieldCheck,
   BookOpen,
   ChevronRight,
@@ -47,6 +50,13 @@ function App() {
   const [grade, setGrade] = useState(0);
   const [pages, setPages] = useState([""]);
   const [page, setPage] = useState(0);
+  const [photoLang, setPhotoLang] = useState("eng");
+  const [scans, setScans] = useState<Record<number, ScanSource>>({});
+  const [previous, remember] = useState<{
+    index: number;
+    text: string;
+    source: ScanSource;
+  }>();
   const [file, setFile] = useState(false);
   const [screen, setScreen] = useState<Screen>("start");
   const [parts, setParts] = useState<Part[]>([]);
@@ -141,6 +151,44 @@ function App() {
       }
     }
   }
+  async function again(crop: Crop) {
+    const source = scans[page];
+    if (!source) return;
+    await using(
+      "OCR · " + t("दोबारा पढ़ रहे हैं…", "Reading again…"),
+      async (signal) => {
+        try {
+          const { readPhoto } = await import("./files");
+          const result = await readPhoto(
+            source.image,
+            signal,
+            (msg) => {
+              if (!signal.aborted) setBusy(msg);
+            },
+            crop,
+            true,
+            photoLang,
+          );
+          signal.throwIfAborted();
+          if (!result.text) throw Error("empty");
+          remember({ index: page, text: pages[page], source });
+          setScans({
+            ...scans,
+            [page]: { ...source, language: photoLang, info: result.info },
+          });
+          change(pages.map((v, i) => (i === page ? result.text : v)));
+        } catch {
+          if (!signal.aborted)
+            setError(
+              t(
+                "यह हिस्सा साफ़ नहीं दिखा। दूसरी जगह चुनो।",
+                "Could not read that selection. Try another area.",
+              ),
+            );
+        }
+      },
+    );
+  }
   async function upload(files: File[]) {
     if (!files.length) return;
     await using(
@@ -148,14 +196,17 @@ function App() {
       async (signal) => {
         try {
           const { readPages } = await import("./files");
-          const result = await readPages(
+          const { pages: result, scans: images } = await readPages(
             files,
             (msg) => {
               if (!signal.aborted) setBusy(msg);
             },
             signal,
+            photoLang,
           );
           signal.throwIfAborted();
+          setScans(images);
+          remember(undefined);
           change(result);
           setPage(0);
           setFile(true);
@@ -363,6 +414,7 @@ function App() {
                 <div className="pages">
                   {pages.map((s, i) => (
                     <button
+                      disabled={!!busy}
                       className={page === i ? "active" : ""}
                       key={i}
                       onClick={() => setPage(i)}
@@ -372,6 +424,36 @@ function App() {
                     </button>
                   ))}
                 </div>
+              )}
+              {(!file || scans[page]) && (
+                <SourceLanguage
+                  language={photoLang}
+                  set={setPhotoLang}
+                  disabled={!!busy}
+                  t={t}
+                />
+              )}
+              {file && scans[page] && (
+                <PhotoTools
+                  key={page}
+                  source={scans[page]}
+                  t={t}
+                  busy={!!busy}
+                  again={again}
+                  undo={
+                    previous?.index === page
+                      ? () => {
+                          setScans({ ...scans, [page]: previous.source });
+                          change(
+                            pages.map((v, i) =>
+                              i === page ? previous.text : v,
+                            ),
+                          );
+                          remember(undefined);
+                        }
+                      : undefined
+                  }
+                />
               )}
               <textarea
                 aria-label="Study material"
@@ -408,6 +490,8 @@ function App() {
                     onClick={() => {
                       change([""]);
                       setPage(0);
+                      setScans({});
+                      remember(undefined);
                       setFile(false);
                     }}
                   >
@@ -434,7 +518,13 @@ function App() {
                       <button
                         className={id}
                         disabled={!!busy}
-                        onClick={() => document.getElementById(id)?.click()}
+                        onClick={() => {
+                          if (id !== "pdf") {
+                            void warm(photoLang).catch(() => {});
+                            void import("./files").catch(() => {});
+                          }
+                          document.getElementById(id)?.click();
+                        }}
                       >
                         <Icon />
                         {label}
@@ -450,11 +540,12 @@ function App() {
                 </button>
               </div>
             </section>
+            <AppTools t={t} />
             <div className="fine">
               <ShieldCheck />
               {t(
-                "10 पेज तक · अंग्रेज़ी फ़ोटो का OCR यहीं होगा। चुना हुआ टेक्स्ट AI को जाएगा। नाम और निजी जानकारी हटा दो।",
-                "Up to 10 pages · English OCR on device. Selected text goes to AI. Remove names and private details.",
+                "10 पेज तक · फोटो इसी डिवाइस पर पढ़ी जाएगी। चुना हुआ टेक्स्ट AI को जाएगा। नाम और निजी जानकारी हटा दो।",
+                "Up to 10 pages · On-device OCR. Selected text goes to AI. Remove names and private details.",
               )}
             </div>
           </>
@@ -520,15 +611,7 @@ function App() {
         {screen === "revision" && (
           <Revision sessions={completed} t={t} back={() => go("map")} />
         )}
-        {busy && (
-          <div role="status" className="status">
-            <LoaderCircle className="animate-spin" />
-            {busy}
-            <button onClick={() => go(screen)}>
-              <X /> {t("रुको", "Cancel")}
-            </button>
-          </div>
-        )}
+        {busy && <Loading text={busy} cancel={() => go(screen)} t={t} />}
         {error && (
           <div className="warning" role="alert">
             {error}
