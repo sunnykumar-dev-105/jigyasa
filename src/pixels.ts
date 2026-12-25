@@ -89,7 +89,13 @@ export function clean(
         (bottom - top) * (Math.min(w, x + r + 1) - Math.max(0, x - r));
       const mean = sum / area;
       const i = offset + x;
-      const v = gray[i];
+      let v = gray[i];
+      // A little local sharpening on the second pass helps defocused strokes.
+      if (detail && x >= 2 && x < w - 2 && y >= 2 && y < h - 2) {
+        const around =
+          (gray[i - 2] + gray[i + 2] + gray[i - 2 * w] + gray[i + 2 * w]) / 4;
+        v += Math.min(30, Math.max(-30, (v - around) * 1.25));
+      }
       const contrast = (mean - v) / Math.max(45, mean);
       const value = detail ? (contrast > 0.13 ? 0 : 255) : 300 - contrast * 620;
       rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = value;

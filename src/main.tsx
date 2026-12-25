@@ -29,6 +29,7 @@ import {
   isPack,
   type Lang,
   type Part,
+  type Pack,
 } from "./engine";
 import { localize } from "./locale";
 import {
@@ -62,6 +63,7 @@ function App() {
   const [parts, setParts] = useState<Part[]>([]);
   const [sessions, setSessions] = useState<Record<number, Session>>({});
   const [current, setCurrent] = useState(0);
+  const translations = useRef(new Map<string, Partial<Record<Lang, Pack>>>());
   const [notes, setNotes] = useState(loadNotes);
   const [opened, setOpened] = useState<Session>();
   const [error, setError] = useState("");
@@ -79,9 +81,36 @@ function App() {
     lang === "hi" ? hi : localize(lang, en);
   const length = pages.reduce((n, p) => n + p.length, 0);
   const session = screen === "saved" ? opened : sessions[current];
+  const reading = screen === "saved" || screen === "study";
+  const visibleLang = reading && session ? session.lang : lang;
+  const historyKey = useRef(crypto.randomUUID());
   useEffect(() => {
-    document.documentElement.lang = session?.lang ?? lang;
-  }, [session?.lang, lang]);
+    history.replaceState({ key: historyKey.current, screen: "start" }, "");
+  }, []);
+  useEffect(() => {
+    function pop(e: PopStateEvent) {
+      const target = e.state;
+      const valid = target?.key === historyKey.current;
+      const to: Screen = valid ? target.screen : "start";
+      controller.current?.abort();
+      setShelf(false);
+      setError("");
+      setBusy("");
+      if (to === "study" && sessions[target.index]) {
+        setCurrent(target.index);
+        setScreen("study");
+      } else if ((to === "map" || to === "revision") && parts.length > 1)
+        setScreen(to);
+      else if (to === "saved" && opened?.id === target.id) setScreen("saved");
+      else setScreen("start");
+    }
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, [sessions, opened, parts]);
+  useEffect(() => {
+    document.documentElement.lang =
+      visibleLang === "hinglish" ? "hi-Latn" : visibleLang;
+  }, [visibleLang]);
   useEffect(() => {
     if (error)
       document
@@ -106,19 +135,35 @@ function App() {
       return false;
     }
   }
-  function go(s: Screen) {
+  function go(s: Screen, index = current, id?: string) {
+    if (s !== screen || (s === "study" && index !== current)) {
+      const state = { key: historyKey.current, screen: s, index, id };
+      const deeper =
+        (screen === "start" && s !== "start") ||
+        (screen === "map" && s !== "start") ||
+        s === "saved";
+      if (deeper) history.pushState(state, "");
+      else history.replaceState(state, "");
+    }
     controller.current?.abort();
     setError("");
     setBusy("");
     setScreen(s);
     setShelf(false);
   }
+  function resetLessons() {
+    translations.current.clear();
+    setParts([]);
+    setSessions({});
+    setCurrent(0);
+    historyKey.current = crypto.randomUUID();
+    history.replaceState({ key: historyKey.current, screen: "start" }, "");
+  }
   function change(next: string[]) {
     setCarry(true);
     setPages(next);
     setError("");
-    setParts([]);
-    setSessions({});
+    resetLessons();
   }
   async function using(
     label: string,
@@ -213,8 +258,8 @@ function App() {
           if (result.some((s) => !s))
             setError(
               t(
-                "कुछ पेज पढ़ नहीं पाए। खाली पेज पर टेक्स्ट लिखो या साफ़ फोटो लो।",
-                "Some pages were unreadable. Fill empty pages or retake the photo.",
+                "कुछ पेज साफ़ नहीं पढ़ पाए। फोटो पर एक पैराग्राफ चुनकर फिर से पढ़ो या खाली जगह में टेक्स्ट लिखो।",
+                "Some text was unclear. Crop one paragraph and read it again, or type in the blank page.",
               ),
             );
         } catch (e) {
@@ -239,14 +284,62 @@ function App() {
     e.target.value = "";
     void upload(files);
   }
+  async function translated(s: Session, target: Lang, signal: AbortSignal) {
+    if (s.lang === target) return s;
+    const cache = translations.current.get(s.id) ?? {};
+    cache[s.lang] = s.pack;
+    const pack =
+      cache[target] ??
+      (await ask(
+        s.part.source,
+        target,
+        s.grade,
+        signal,
+        undefined,
+        undefined,
+        s.pack,
+      ));
+    signal.throwIfAborted();
+    if (!isPack(pack)) throw Error("incomplete");
+    cache[target] = pack;
+    translations.current.set(s.id, cache);
+    return { ...s, lang: target, pack };
+  }
+  function switchLanguage(target: Lang) {
+    setError("");
+    if (!reading || !session) {
+      setLang(target);
+      return;
+    }
+    void using(
+      t("वही पाठ नई भाषा में ला रहे हैं…", "Changing language, keeping your place…"),
+      async (signal) => {
+        const next = await translated(session, target, signal);
+        signal.throwIfAborted();
+        update(next);
+        if (screen !== "saved") setLang(target);
+      },
+    );
+  }
   async function learn(list: Part[], index: number) {
     const part = list[index];
     function show() {
       setCurrent(index);
-      go("study");
+      go("study", index);
     }
-    if (sessions[index]) {
-      show();
+    if (sessions[index] && (!sessions[index].picture || list.length === 0)) {
+      const existing = sessions[index];
+      if (existing.lang !== lang) {
+        await using(
+          t("भाषा बदल रहे हैं…", "Changing language…"),
+          async (signal) => {
+            const next = await translated(existing, lang, signal);
+            signal.throwIfAborted();
+            setSessions((old) => ({ ...old, [index]: next }));
+            show();
+          },
+        );
+      } else show();
       return;
     }
     await using(
@@ -256,7 +349,7 @@ function App() {
         signal.throwIfAborted();
         if (!isPack(pack)) throw Error("incomplete");
         const session = begin(part, pack, lang, grade);
-        if (carry && profile && list.length > 1) {
+        if (carry && profile && list.length > 1 && !sessions[0]?.picture) {
           session.inherited = profile;
           session.answers = profile;
         }
@@ -284,20 +377,29 @@ function App() {
       );
       return;
     }
+    if (!parts.length && sessions[0]?.picture) resetLessons();
     const list = chunkPages(pages, !file && length < 160);
     setParts(list);
     if (list.length > 1) go("map");
     else void learn(list, 0);
   }
   function openGuided(i: number) {
+    if (
+      !parts.length &&
+      sessions[0]?.picture === pictures[i] &&
+      sessions[0].lang === lang
+    ) {
+      go("study", 0);
+      return;
+    }
+    resetLessons();
     const { part, pack, picture } = guided(lang, i);
     setSessions({ 0: begin(part, pack, lang, grade, picture) });
     setParts([]);
     setCurrent(0);
-    go("study");
+    go("study", 0);
   }
   function home() {
-    if (!parts.length) setSessions({});
     go("start");
   }
   function update(s: Session) {
@@ -318,19 +420,17 @@ function App() {
             Jigyasa
           </button>
           <div className="flex gap-2 items-center">
-            {screen === "start" && (
+            {screen !== "revision" && (
               <label className="picker">
                 <Languages />
-                {languages[lang]}
+                {languages[visibleLang]}
                 <ChevronDown />
                 <select
                   aria-label="Language"
-                  value={lang}
+                  value={visibleLang}
                   disabled={!!busy}
                   onChange={(e) => {
-                    setLang(e.target.value as Lang);
-                    setSessions({});
-                    setError("");
+                    switchLanguage(e.target.value as Lang);
                   }}
                 >
                   {Object.entries(languages).map(([k, name]) => (
@@ -371,6 +471,22 @@ function App() {
               </div>
               <img src="/owl.svg" alt="" />
             </section>
+            {sessions[current] && (
+              <button
+                className="resume"
+                disabled={!!busy}
+                onClick={() => learn(parts, current)}
+              >
+                <BookOpen />
+                <span>
+                  <small>
+                    {t("जहाँ छोड़ा था वहाँ से पढ़ो", "Continue where you left off")}
+                  </small>
+                  {sessions[current].pack.title}
+                </span>
+                <ArrowRight />
+              </button>
+            )}
             <section
               className="composer card"
               onDragOver={(e) => e.preventDefault()}
@@ -398,7 +514,7 @@ function App() {
                     value={grade}
                     onChange={(e) => {
                       setGrade(Number(e.target.value));
-                      setSessions({});
+                      resetLessons();
                     }}
                   >
                     <option value={0}>{t("खुद चुनने दो", "Automatic")}</option>
@@ -533,9 +649,11 @@ function App() {
                   ))}
                 </div>
                 <button className="primary" disabled={!!busy} onClick={start}>
-                  {pages.filter((p) => p.trim()).length > 1 || length > 3400
-                    ? t("हिस्से देखो", "Show learning plan")
-                    : t("मुझे समझाओ", "Teach me")}
+                  {sessions[0] && parts.length === 1
+                    ? t("पाठ जारी रखो", "Resume lesson")
+                    : pages.filter((p) => p.trim()).length > 1 || length > 3400
+                      ? t("हिस्से देखो", "Show learning plan")
+                      : t("मुझे समझाओ", "Teach me")}
                   <ArrowRight />
                 </button>
               </div>
@@ -595,12 +713,18 @@ function App() {
                   className="row"
                   onClick={() => learn(parts, i)}
                 >
-                  <span>{sessions[i] ? <CheckCircle2 /> : i + 1}</span>
+                  <span>
+                    {sessions[i]?.answers.length === 5 ? (
+                      <CheckCircle2 />
+                    ) : (
+                      i + 1
+                    )}
+                  </span>
                   <div>
                     <small>
                       {t("पेज", "Page")} {p.page}
                     </small>
-                    {sessions[i]?.pack.title ?? preview(p.source)}
+                    {p.heading ?? sessions[i]?.pack.title ?? preview(p.source)}
                   </div>
                   <ChevronRight />
                 </button>
@@ -661,25 +785,55 @@ function App() {
             </div>
           </section>
         )}
-        {(screen === "study" || screen === "saved") && session && (
-          <Lesson
-            key={screen + session.id}
-            session={session}
-            update={update}
-            save={(s) => store([s, ...notes.filter((n) => n.id !== s.id)])}
-            saved={screen === "saved"}
-            back={() => {
-              if (screen === "saved") {
-                home();
-                setShelf(true);
-              } else if (parts.length > 1) go("map");
-              else home();
-            }}
-            count={screen === "saved" ? 1 : parts.length}
-            index={current}
-            next={() => learn(parts, current + 1)}
-            busy={!!busy}
-          />
+        {reading && session && (
+          <div inert={!!busy}>
+            {screen === "study" && parts.length > 1 && (
+              <div className="topicNav">
+                <strong>
+                  {t("पाठ के हिस्से", "Lesson sections")} · {completed.length}/
+                  {parts.length}
+                </strong>
+                {parts.length <= 6 ? (
+                  parts.map((part, i) => (
+                    <button
+                      key={i}
+                      className="topicJump"
+                      aria-current={i === current ? "step" : undefined}
+                      onClick={() => learn(parts, i)}
+                      disabled={busy !== "" || i === current}
+                    >
+                      <span>{i + 1}</span>
+                      {part.heading ??
+                        sessions[i]?.pack.title ??
+                        preview(part.source)}
+                    </button>
+                  ))
+                ) : (
+                  <button className="link" onClick={() => go("map")}>
+                    {t("सभी हिस्से", "All sections")}
+                  </button>
+                )}
+              </div>
+            )}
+            <Lesson
+              key={screen + session.id}
+              session={session}
+              update={update}
+              save={(s) => store([s, ...notes.filter((n) => n.id !== s.id)])}
+              saved={screen === "saved"}
+              back={() => {
+                if (screen === "saved") {
+                  home();
+                  setShelf(true);
+                } else if (parts.length > 1) go("map");
+                else home();
+              }}
+              count={screen === "saved" ? 1 : parts.length}
+              index={current}
+              next={() => learn(parts, current + 1)}
+              busy={!!busy}
+            />
+          </div>
         )}
       </main>
       <footer className="wrap">
@@ -720,7 +874,7 @@ function App() {
               className="row grow"
               onClick={() => {
                 setOpened(n);
-                go("saved");
+                go("saved", current, n.id);
               }}
             >
               {n.pack.title}

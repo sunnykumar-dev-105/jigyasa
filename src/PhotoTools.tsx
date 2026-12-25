@@ -3,7 +3,7 @@ import { RotateCw, ScanLine, ScanText, Undo2 } from "lucide-react";
 import type { Translate } from "./study";
 import type { ScanSource } from "./files";
 import { entire, scripts, type Crop } from "./scanner";
-import { languages, type Lang } from "./engine";
+import { languages } from "./engine";
 
 export function SourceLanguage({
   language,
@@ -26,7 +26,7 @@ export function SourceLanguage({
         disabled={disabled}
         onChange={(e) => set(e.target.value)}
       >
-        {(Object.keys(scripts) as Lang[]).map((lang) => (
+        {(Object.keys(scripts) as (keyof typeof scripts)[]).map((lang) => (
           <option key={lang} value={scripts[lang]}>
             {languages[lang]}
           </option>

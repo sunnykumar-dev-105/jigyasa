@@ -867,7 +867,7 @@ summary {
     width: 52px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+@media print, (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
     animation: none !important;
@@ -1355,5 +1355,170 @@ summary {
   .worked,
   .pitfall {
     padding: 10px 14px;
+  }
+}
+.resume,
+.topicNav,
+.languageHelp {
+  background: #f1f8f5;
+  border: 1px solid #cee4db;
+  padding: 12px 16px;
+  border-radius: 16px;
+  margin: 0 auto 16px;
+}
+.resume {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  color: var(--green);
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+.resume span {
+  flex: 1;
+}
+.resume small {
+  display: block;
+}
+.topicNav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 790px;
+  margin-top: 20px;
+}
+.topicNav strong {
+  font-size: 0.85rem;
+  width: 100%;
+}
+.topicJump {
+  background: white;
+  color: var(--green);
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  min-width: min(205px, 100%);
+  overflow-wrap: anywhere;
+}
+.topicJump[aria-current] {
+  background: var(--green);
+  color: white;
+  opacity: 1;
+  cursor: default;
+}
+.topicJump span {
+  border: 1px solid;
+  border-radius: 50%;
+  width: 24px;
+  flex-shrink: 0;
+}
+.languageHelp {
+  margin: 12px 0;
+  padding: 8px 12px;
+}
+.languageHelp .picker,
+.languageHelp .link {
+  min-height: 34px;
+  font-size: 0.83rem;
+  padding: 4px 7px;
+}
+.languageHelp svg {
+  width: 17px;
+  height: 17px;
+}
+.languageHelp p {
+  padding: 9px 4px 5px;
+  font-size: 0.97rem;
+  color: var(--ink);
+}
+.languageHelp input {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+}
+.languageHelp .primary {
+  font-size: 0.85rem;
+  padding: 8px 12px;
+}
+.diagram .tabs {
+  flex-wrap: wrap;
+}
+.diagram .tabs button {
+  flex: 1;
+  padding: 6px 9px;
+}
+@media (max-width: 400px) {
+  header .brand img,
+  header .quiet svg {
+    display: none;
+  }
+  header .brand {
+    font-size: 1.17rem;
+  }
+  header .picker,
+  header .quiet {
+    font-size: 0.79rem;
+    gap: 4px;
+    padding: 6px;
+  }
+  .languageHelp {
+    padding: 7px;
+  }
+  .languageHelp .link,
+  .languageHelp .picker {
+    padding: 4px;
+    font-size: 0.8rem;
+  }
+}
+@media print {
+  .languageHelp,
+  .resume,
+  .topicNav {
+    display: none !important;
+  }
+}
+
+@media print {
+  .revision {
+    margin: 0;
+  }
+  .study h2 {
+    font-size: 16pt;
+    margin: 0 0 6px;
+  }
+  .notes .diagram > svg {
+    max-height: 135px;
+    margin: 5px auto;
+  }
+  .notes .diagram p,
+  .notes .worked p,
+  .notes .pitfall p,
+  .notes li {
+    font-size: 10.5pt;
+    line-height: 1.32;
+    margin: 4px 0;
+  }
+  .notes .diagram,
+  .notes .worked,
+  .notes .pitfall,
+  .notes .noteHeading {
+    padding: 7px 10px;
+    margin: 7px 0;
+  }
+  .notes .flow button,
+  .notes .flow button span {
+    font-size: 9.8pt;
+    line-height: 1.28;
+  }
+  .notes .flow {
+    margin: 6px 0;
+  }
+  .notes h3 {
+    margin: 6px 0;
   }
 }

@@ -1,5 +1,6 @@
 export const languages = {
   hi: "हिन्दी",
+  hinglish: "Hinglish",
   bn: "বাংলা",
   mr: "मराठी",
   ta: "தமிழ்",
@@ -13,7 +14,12 @@ export type Quiz = {
   distractor: string;
   hint: string;
 };
-export type Part = { page: number; source: string; topic: boolean };
+export type Part = {
+  heading?: string;
+  page: number;
+  source: string;
+  topic: boolean;
+};
 export const tests = [
   "basics",
   "application",
@@ -91,24 +97,71 @@ export function path(a: number[]) {
     tab: a[4] ?? 0,
   };
 }
+// A named outline may fit in a single prompt but still describe several lessons.
+function outline(text: string) {
+  const marks: { start: number; heading: string }[] = [];
+  const lines =
+    /(?:^|\n|(?=[•▪]))[ \t]*(?:(?:[-*•▪]|\d+[.)])\s+)?(?:\*\*)?([\p{L}\p{M}\d][^:\n.!?।*]{1,78}?)(?:\*\*)?:(?:\*\*)?(?=\s|$)/gu;
+  for (const m of text.matchAll(lines)) {
+    const heading = m[1].trim();
+    if (
+      /^(?:given|solution|answer|example|note|step \d+|formula|find|hint|proof|therefore|हल|उत्तर|उदाहरण|सूत्र|नोट)$/i.test(
+        heading,
+      )
+    )
+      continue;
+    marks.push({ start: m.index!, heading });
+  }
+  if (marks.length < 2) {
+    marks.length = 0;
+    for (const m of text.matchAll(
+      /^(?:#{1,4}\s+(.{2,80})|(?:[-*•]\s+)?\*\*([^*\n]{2,80})\*\*)\s*$/gm,
+    ))
+      marks.push({ start: m.index!, heading: (m[1] || m[2]).trim() });
+  }
+  if (marks.length < 2) return [{ source: text, heading: undefined }];
+  return marks.map(({ start, heading }, i) => ({
+    source: text.slice(i ? start : 0, marks[i + 1]?.start).trim(),
+    heading,
+  }));
+}
+
+export function lessonSource(source: string) {
+  // Strip only numbered Markdown citations. Keep formulas and the original draft.
+  return (
+    source
+      .replace(
+        /\[?\[\d+\]\(https?:\/\/[^)\s]+\)(?:,\s*\[\d+\]\(https?:\/\/[^)\s]+\))*\]?/g,
+        "",
+      )
+      .trim() || source
+  );
+}
 export function chunkPages(pages: string[], topic = false): Part[] {
   const all: Part[] = [];
   for (let i = 0; i < pages.length; i++) {
-    let s = pages[i].trim();
-    const limit = /[\u0900-\u0dff]/.test(s) ? 2100 : 3400;
-    while (s) {
-      let n = s.length;
-      if (n > limit) {
-        const head = s.slice(0, limit);
-        let end = 0;
-        for (const m of head.matchAll(/(?:[.?!।]\s+|\n+)/gu))
-          end = m.index! + m[0].length;
-        n = end >= limit * 0.45 ? end : Math.max(head.lastIndexOf(" "), 0);
-        if (n < limit * 0.45) n = limit;
-        if (/[\uD800-\uDBFF]/.test(s[n - 1])) n--;
+    for (const section of outline(pages[i].trim())) {
+      let s = section.source;
+      const limit = /[\u0900-\u0dff]/.test(s) ? 2100 : 3400;
+      while (s) {
+        let n = s.length;
+        if (n > limit) {
+          const head = s.slice(0, limit);
+          let end = 0;
+          for (const m of head.matchAll(/(?:[.?!।]\s+|\n+)/gu))
+            end = m.index! + m[0].length;
+          n = end >= limit * 0.45 ? end : Math.max(head.lastIndexOf(" "), 0);
+          if (n < limit * 0.45) n = limit;
+          if (/[\uD800-\uDBFF]/.test(s[n - 1])) n--;
+        }
+        all.push({
+          page: i + 1,
+          source: s.slice(0, n).trim(),
+          topic,
+          ...(section.heading ? { heading: section.heading } : {}),
+        });
+        s = s.slice(n).trim();
       }
-      all.push({ page: i + 1, source: s.slice(0, n).trim(), topic });
-      s = s.slice(n).trim();
     }
   }
   return all;

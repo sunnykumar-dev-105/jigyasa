@@ -134,6 +134,46 @@ const strings: Record<string, string[]> = {
     "మళ్ళీ ప్రయత్నించండి.",
   ],
 };
+const hinglish: Record<string, string> = {
+  "What shall we explore?": "Aaj kya samajhna hai?",
+  "Start with a topic, a question or a chapter.":
+    "Apna topic, sawaal ya chapter yahan daalo.",
+  "Teach me": "Mujhe samjhao",
+  "How should we start?": "Kaise shuru karein?",
+  "Simplify question": "Sawaal samjhao",
+  "Word meaning": "Shabd ka matlab",
+  "Continue where you left off": "Jahan chhoda tha, wahin se padho",
+  "Not sure yet": "Abhi pata nahi",
+  "Let's connect the words to a complete sentence.":
+    "Chalo, in words se ek sentence banate hain.",
+  "Let’s start with the basics.": "Pehle basics samajhte hain.",
+  "Start from basics": "Basics se samjho",
+  "What does it mean?": "Iska kya matlab hai?",
+  "Still unclear?": "Abhi bhi doubt hai?",
+  "Ask about this lesson…": "Is lesson se kuch poochho…",
+  "Charge and electric field": "Charge aur electric field",
+  "Both charges are positive, so the test charge is pushed away.":
+    "Dono charges positive hain, isliye test charge ko door ki taraf push milta hai.",
+  "The negative test charge feels a force opposite to the field, towards the positive charge.":
+    "Negative test charge par force field ke opposite lagta hai, positive charge ki taraf.",
+  "Green arrows show the field from the source alone. The dashed circle is a slice of an imaginary closed sphere.":
+    "Green arrows sirf source ki field dikhate hain. Dotted circle ek imaginary closed sphere ka cross-section hai.",
+  "Gauss’s law relates net outward flux to enclosed charge. For the source alone, symmetry makes the field strength equal everywhere on this centred sphere.":
+    "Gauss ke law mein net outward flux andar ke charge se tay hota hai. Sirf centre wale charge ko dekho. Sphere par har point utni hi door hai, isliye field ki strength bhi same hai.",
+  "Magnet and coil": "Magnet aur coil",
+  Approach: "Paas laao",
+  Stop: "Roko",
+  "Move away": "Door le jaao",
+  "With magnet and coil held still, the flux stops changing. The meter returns to zero.":
+    "Magnet aur coil dono ruk gaye. Ab flux change nahi ho raha, isliye meter zero par aa gaya.",
+  "Approach increases magnetic flux. Current in the closed coil creates a field that opposes this increase.":
+    "Magnet paas laane se flux badhta hai. Closed coil mein current aisi field banata hai jo is badlaav ko oppose karti hai.",
+  "As the magnet recedes, flux falls. The current reverses to oppose that decrease.":
+    "Magnet door le jaane par flux ghatta hai. Is kami ko oppose karne ke liye current ki direction ulat jaati hai.",
+  "Lenz’s law concerns the change in flux. Rotating a coil can change flux even in a steady field. An open coil can have an emf, but sustained current needs a closed path.":
+    "Lenz ka law flux mein change ke baare mein hai. Steady field mein coil ghumane se bhi flux badal sakta hai. Open coil mein EMF ho sakti hai, par current ke liye closed path chahiye.",
+};
 export function localize(lang: string, key: string) {
+  if (lang === "hinglish") return hinglish[key] ?? key;
   return strings[key]?.[["bn", "mr", "ta", "te"].indexOf(lang)] || key;
 }

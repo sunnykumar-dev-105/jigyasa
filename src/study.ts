@@ -1,5 +1,6 @@
 import {
   isPack,
+  lessonSource,
   languages,
   type Pack,
   type Lang,
@@ -9,6 +10,9 @@ import { lessons } from "./lessons.ts";
 import { sample } from "./samples.ts";
 import { higher } from "./higher.ts";
 export type Session = {
+  view?: number;
+  tab?: number;
+  stage?: number;
   inherited?: number[];
   part: Part;
   lang: Lang;
@@ -73,13 +77,25 @@ export async function ask(
   grade: number,
   signal: AbortSignal,
   question?: string,
+  mode?: "word" | "question",
+  lesson?: Pack,
 ) {
-  const response = await fetch(question ? "/api/ask" : "/api/lesson", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ source, lang, grade, question }),
-    signal,
-  });
+  const response = await fetch(
+    lesson ? "/api/translate" : question ? "/api/ask" : "/api/lesson",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        source: lessonSource(source),
+        lang,
+        grade,
+        question,
+        mode,
+        lesson,
+      }),
+      signal,
+    },
+  );
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw Error(data?.error || "service");
   return data;

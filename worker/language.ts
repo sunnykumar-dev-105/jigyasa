@@ -19,6 +19,8 @@ const writingSystems = {
 } as const;
 
 export function instructions(lang: Lang, doubt: boolean) {
+  if (lang === "hinglish")
+    return "Use natural conversational Hinglish in Roman letters only. Mix Hindi grammar with English textbook terms. For example: Jab magnet coil ke paas aata hai, tab magnetic flux badalta hai. Avoid pure English in teaching, hints and explanations. Keep simpleEnglish, write, modelAnswer, englishCheck and English vocabulary in English.";
   if (lang === "en")
     return "Use English in every field. The bridge should explain the key idea in everyday English only.";
   const [name, script, , example] = writingSystems[lang];
@@ -35,10 +37,26 @@ export function instructions(lang: Lang, doubt: boolean) {
   ].join("\n");
 }
 export function matchesLanguage(lang: Lang, text: string) {
+  if (lang === "hinglish")
+    return (
+      /[a-z]/i.test(text) &&
+      !/\p{Script=Devanagari}/u.test(text) &&
+      /\b(hai|hain|tha|ke|ki|ko|mein|jab|se|agar|kya|kaise|kyun|kyon|toh|hoga|hoti|hota|matlab|ek|par|nahi|bhi|aur|yeh|ye|ka|aap|tum|samjho)\b/i.test(
+        text,
+      )
+    );
   if (lang === "en") return /[A-Za-z]/.test(text);
   return writingSystems[lang][2].test(text);
 }
 export function lessonLanguage(lang: Lang, pack: Pack) {
+  if (lang === "hinglish")
+    return (
+      matchesLanguage(lang, pack.explain) &&
+      matchesLanguage(lang, pack.foundation + " " + pack.example) &&
+      !/\p{Script=Devanagari}/u.test(
+        pack.basics.question + pack.application.question,
+      )
+    );
   return [
     pack.foundation,
     pack.explain,

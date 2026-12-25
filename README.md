@@ -2,13 +2,17 @@
 
 A multilingual study companion for classes 6–12. A learner can bring a school question, a paragraph or a chapter, understand the idea in a familiar language, then practise using the English words from the lesson.
 
+[Open Jigyasa](https://jigyasa.skapps105.workers.dev/) · [Source code](https://github.com/sunnykumar-dev-105/jigyasa)
+
+**Quick start** — Choose a language, try the guided evaporation lesson and answer the short check. For a custom lesson, paste a paragraph, tap **Teach me**, then explore **Learn**, **English**, **Practice** and **Notes**. Try “How does a moving magnet induce a current in a coil? Explain electromagnetic induction.” Move the magnet towards the coil, stop it and reverse direction.
+
 ## How to study
 
-1. Open the hosted app on a phone or computer. Choose Hindi, Bengali, Marathi, Tamil, Telugu or English. Class is optional. The app uses the material to estimate the level when class is left blank.
+1. Open the hosted app on a phone or computer. Choose Hindi, Hinglish (Roman Hindi with English terms), Bengali, Marathi, Tamil, Telugu or English. Class is optional. The app uses the material to estimate the level when class is left blank.
 2. Type a topic, paste text or a screenshot, take a photo, or choose images or a PDF. Set **Photo language** to the printed language on the page. You can read an English page while learning in Hindi. Check the extracted text, correct errors and remove any names or private information. Starting a new upload replaces the current draft.
-3. Tap **मुझे समझाओ / Teach me**. For a long chapter, pick a section. Page numbers help you find your place.
-4. Answer four short questions about the concept, a real situation, an English term and a sentence. Choose **Not sure yet** when needed. Pick a diagram, example or glossary as your starting point.
-5. Open **Learn** to see an explanation, review missed questions and ask a follow-up. Later sections can reuse the first check. Switch this off on the section list or restart the check in a lesson.
+3. Tap **मुझे समझाओ / Teach me**. For a long chapter or multiple named topics, pick a section. Put each topic on a separate line with a heading followed by a colon. Switch between the numbered topics to cover the full input. Page numbers help you find your place.
+4. Answer four short questions about the concept, a real situation, an English term and a sentence. Choose **Not sure yet** when needed. Pick a diagram, example or glossary as your starting point. Use **Simplify question** or **Word meaning** with a separate help language.
+5. Open **Learn** to see an explanation, review missed questions and ask a follow-up. Use the top language selector to translate the current lesson without retaking the check. Back keeps your place in this tab. Choose **Continue where you left off** to resume before reloading or changing the material. Later sections can reuse the first check. Switch this off on the section list or restart the check in a lesson.
 6. In **English**, move from mixed phrasing to simple English to an exam answer. Tap the speaker for pronunciation on supported devices. **Practice** includes two new questions and space to write and compare your own answer.
 7. In **Notes**, save a lesson in this browser, copy the notes or use **Print / PDF**. On the section list, open the combined notes for all studied sections to print them together. Use **My notes** to reopen or delete saved lessons.
 
@@ -16,16 +20,16 @@ A multilingual study companion for classes 6–12. A learner can bring a school 
 
 - Take a straight, focused photo in even light. The first scan downloads the selected language data. The app adjusts lighting and small tilts, then reuses the OCR engine for consecutive scans. Review flagged words and always double-check units and numbers.
 - For a crowded page, open **Review & crop**. Drag over a single paragraph, rotate if needed, then tap **Read selection**. This replaces the page text. **Restore previous text** undoes the last rescan. The same controls work on scanned PDF pages.
-- Notes include key ideas, a three-step flow, an example, vocabulary and a practice sheet with an answer key. Selected lessons include illustrations. Try changing time in a velocity graph for uniform acceleration from rest (give acceleration in m/s² and time in seconds), or switching the lamp in a parallel circuit. Other topics use a keyword map. Print captures a static diagram.
+- Notes include key ideas, a three-step flow, an example, vocabulary and a practice sheet with an answer key. Selected lessons include illustrations, an interactive test charge and a magnet with a coil. Try changing time in a velocity graph for uniform acceleration from rest (give acceleration in m/s² and time in seconds), or switching the lamp in a parallel circuit. Other topics use a keyword map. Print captures a static diagram.
 - **Share app** sends the home link without the student's notes. **Install Jigyasa** opens an installation prompt or shows home-screen instructions for supported devices.
 
 ## What runs where
 
 - React, TypeScript, Vite and Tailwind CSS power the responsive interface. The app can be added to the home screen from supported browsers. No student account or local server is required.
 - PDF.js extracts selectable text. Tesseract.js reads printed English, Hindi, Bengali, Marathi, Tamil or Telugu from photos and scanned pages on the device. Files stay in the browser. Handwriting, formulas, tables and mixed scripts can be misread. Prefer selectable text when available.
-- One import supports up to 10 pages, 50 MB per file and 100,000 total characters. Long pages are divided into smaller sections. Only the section you open, the language, optional class and any follow-up question go to the Cloudflare Worker.
+- One import supports up to 10 pages, 50 MB per file and 100,000 total characters. Long pages are divided into smaller sections. The Cloudflare Worker receives the selected section, language and optional class. Help requests include the question or word. Switching languages sends the generated lesson for translation. Photos, student answers and writing drafts stay in the browser.
 - The Worker requests structured material from Workers AI with Gemma 4. The browser uses the answers to select the starting depth, learning format, vocabulary support and English level. Answers to the checks stay on the device. Scores are informal learning cues.
-- Guided lessons and saved notes can reopen after the first successful online load and cache installation. There are four guided topics in Hindi and one in each other language. Some controls use English. New AI explanations and follow-ups need a connection and available quota. Verify important facts against a textbook.
+- Guided lessons and saved notes can reopen after the first successful online load and cache installation. There are four guided topics in Hindi and one in each other language. Some controls use English. New AI explanations, translations, language help and follow-ups need a connection and available quota. Verify important facts against a textbook.
 - Saving is optional. Saved lessons include the selected text and responses in browser storage. Anyone sharing that browser profile could see them. Clearing site data removes them. There is no student database, analytics script or file upload service.
 
 ## Publish once as the owner

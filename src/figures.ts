@@ -36,6 +36,18 @@ export function values(a: number, t: number) {
 }
 export function figureFor(source: string, p: Pack, picture?: string) {
   const text = [source, p.title, p.simpleEnglish].join(" ").toLowerCase();
+  if (
+    /electromagnetic induction|lenz[’']?s law|faraday[’']?s law of induction|विद्युत[ -]?चु[ंम्]+बकीय प्रेरण/i.test(
+      text,
+    )
+  )
+    return { kind: "induction" as const };
+  if (
+    /electric charges?|electric fields?|electrostatics?|gauss[’']?s law|विद्युत (क्षेत्र|आवेश)/i.test(
+      text,
+    )
+  )
+    return { kind: "charges" as const };
   const numbers = motion(source);
   if (numbers) return { kind: "motion" as const, ...numbers };
   if (

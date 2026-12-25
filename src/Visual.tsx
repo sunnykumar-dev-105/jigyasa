@@ -1,3 +1,4 @@
+import { Charges, Induction } from "./Physics";
 import { useState } from "react";
 import { BookOpen, Network, Lightbulb, ArrowRight } from "lucide-react";
 import { figureFor, values, fmt } from "./figures";
@@ -234,6 +235,10 @@ export function Visual({
   interactive?: boolean;
 }) {
   const fig = figureFor(s.part.source, s.pack, s.picture);
+  if (fig.kind === "charges")
+    return <Charges t={t} interactive={interactive} />;
+  if (fig.kind === "induction")
+    return <Induction t={t} interactive={interactive} />;
   if (fig.kind === "motion")
     return <Motion {...fig} t={t} interactive={interactive} />;
   if (fig.kind === "parallel")

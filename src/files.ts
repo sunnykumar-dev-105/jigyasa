@@ -11,14 +11,33 @@ export async function readPhoto(
 ) {
   const bitmap = await createImageBitmap(image);
   try {
-    return await scan(
-      bitmap,
-      signal,
-      (p) => notify("OCR · " + p + "%"),
-      crop,
-      detail,
-      language,
-    );
+    const run = (fine: boolean) =>
+      scan(
+        bitmap,
+        signal,
+        (p) => notify("OCR · " + p + "%"),
+        crop,
+        fine,
+        language,
+      );
+    const result = await run(detail);
+    if (!detail && (!result.text || result.info.confidence < 52)) {
+      signal.throwIfAborted();
+      notify("OCR · 2 / 2");
+      try {
+        const retry = await run(true);
+        const score = (r: typeof result) =>
+          (r.info.confidence + 1) *
+          Math.sqrt(
+            Math.min(110, r.text.replace(/[^\p{L}\p{N}]/gu, "").length),
+          );
+        if (retry.text && (!result.text || score(retry) > score(result)))
+          return retry;
+      } catch {
+        signal.throwIfAborted();
+      }
+    }
+    return result;
   } finally {
     bitmap.close();
   }
@@ -47,8 +66,11 @@ export async function readPages(
       pages.push(result.text || backup);
     } catch {
       signal.throwIfAborted();
-      if (!backup && files.length === 1 && image instanceof File)
-        throw Error("photo");
+      scans[pages.length] = {
+        image,
+        language,
+        info: { angle: 0, uncertain: [], confidence: 0 },
+      };
       pages.push(backup);
     }
   }

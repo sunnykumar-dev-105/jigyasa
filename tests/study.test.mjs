@@ -260,3 +260,114 @@ test("saved Hindi lessons gain calculated revision points without mutating other
     fresh.takeaways,
   );
 });
+
+import { lessonSource } from "../src/engine.ts";
+import { matchesLanguage } from "../worker/language.ts";
+
+test("separate named topics even on a short pasted page, preserving order and the source", () => {
+  for (const prefix of ["- **", "• ", ""]) {
+    const text = ["Electric Charges and Fields", "Electromagnetic Induction"]
+      .map(
+        (title, i) =>
+          prefix +
+          title +
+          ":" +
+          (prefix.endsWith("**") ? "**" : "") +
+          " " +
+          (i
+            ? "Changing magnetic flux induces an emf."
+            : "Like charges repel."),
+      )
+      .join("\n");
+    const parts = chunkPages([text]);
+    assert.deepEqual(
+      parts.map((p) => p.heading),
+      ["Electric Charges and Fields", "Electromagnetic Induction"],
+    );
+    assert.equal(parts.map((p) => p.source).join("\n"), text);
+    assert.equal(figureFor(parts[0].source, lesson).kind, "charges");
+    assert.equal(figureFor(parts[1].source, lesson).kind, "induction");
+  }
+  assert.equal(
+    chunkPages(["Given: 4 m/s\nFind: distance\nSolution: s = vt"]).length,
+    1,
+  );
+  assert.equal(
+    lessonSource(
+      "E = F/q [[1](https://example.org/a), [2](https://example.org/b)]",
+    ),
+    "E = F/q",
+  );
+});
+test("Hinglish uses natural Roman Hindi while English alone fails the Hinglish check", async () => {
+  assert.equal(
+    matchesLanguage("hinglish", "Changing flux induces an EMF."),
+    false,
+  );
+  assert.equal(
+    matchesLanguage("hinglish", "Flux badalne par EMF banti hai."),
+    true,
+  );
+  const res = await worker.fetch(
+    post({ ...base, lang: "hinglish" }),
+    env(sample("hinglish")),
+  );
+  assert.equal(res.status, 200);
+});
+test("translation retains English targets, quiz structure and excludes answers supplied outside the pack", async () => {
+  const source = sample("en");
+  const translated = {
+    ...lesson,
+    write: "unrelated",
+    simpleEnglish: "unrelated",
+  };
+  const mock = env(translated);
+  const run = mock.AI.run;
+  mock.AI.run = async (m, input) => {
+    assert.doesNotMatch(input.messages[1].content, /student-draft/);
+    return run(m, input);
+  };
+  const output = await worker.fetch(
+    post(
+      { ...base, lesson: source, draft: "student-draft" },
+      { endpoint: "translate" },
+    ),
+    mock,
+  );
+  assert.equal(output.status, 200);
+  const pack = await output.json();
+  assert.equal(pack.write, source.write);
+  assert.equal(pack.simpleEnglish, source.simpleEnglish);
+  assert.deepEqual(pack.englishCheck, source.englishCheck);
+  assert.equal(pack.explain, lesson.explain);
+  assert.equal(
+    (
+      await worker.fetch(
+        post({ ...base, lesson: {} }, { endpoint: "translate" }),
+        mock,
+      )
+    ).status,
+    400,
+  );
+});
+test("word help and question restatement use distinct instructions", async () => {
+  for (const mode of ["word", "question", "other"]) {
+    const mock = env({ answer: "इस शब्द का अर्थ समझो।" });
+    const run = mock.AI.run;
+    mock.AI.run = async (m, input) => {
+      assert.match(
+        input.messages[0].content,
+        mode === "word" ? /word or phrase/ : /without giving away/,
+      );
+      return run(m, input);
+    };
+    const res = await worker.fetch(
+      post(
+        { ...base, mode, question: "What is evaporation?" },
+        { endpoint: "ask" },
+      ),
+      mock,
+    );
+    assert.equal(res.status, mode === "other" ? 400 : 200);
+  }
+});
