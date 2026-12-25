@@ -1,2 +1,47 @@
-# jigyasa
-Adaptive multilingual learning platform with personalised explanations, visual notes and English language development.
+# Jigyasa · जिज्ञासा
+
+A multilingual study companion for classes 6–12. A learner can bring a school question, a paragraph or a chapter, understand the idea in a familiar language, then practise using the English words from the lesson.
+
+## How to study
+
+1. Open the hosted app on a phone or computer. Choose Hindi, Bengali, Marathi, Tamil, Telugu or English. Class is optional. The app uses the material to estimate the level when class is left blank.
+2. Type a topic, paste text or a screenshot, take a photo, or choose images or a PDF. Check the extracted text, correct errors and remove any names or private information. Starting a new upload replaces the current draft.
+3. Tap **मुझे समझाओ / Teach me**. For a long chapter, pick a section. Page numbers help you find your place.
+4. Answer four short questions about the concept, a real situation, an English term and a sentence. Choose **Not sure yet** when needed. Pick a diagram, example or glossary as your starting point.
+5. Open **Learn** to see an explanation, review missed questions and ask a follow-up. Later sections can reuse the first check. Switch this off on the section list or restart the check in a lesson.
+6. In **English**, move from mixed phrasing to simple English to an exam answer. Tap the speaker for pronunciation on supported devices. **Practice** includes two new questions and space to write and compare your own answer.
+7. In **Notes**, save a lesson in this browser, copy the notes or use **Print / PDF**. On the section list, open the combined notes for all studied sections to print them together. Use **My notes** to reopen or delete saved lessons.
+
+## What runs where
+
+- React, TypeScript, Vite and Tailwind CSS power the responsive interface. The app can be added to the home screen from supported browsers. No student account or local server is required.
+- PDF.js extracts selectable text. Tesseract.js reads printed English from photos and scanned pages on the device. Files stay in the browser. Check handwriting, formulas, diagrams, mixed layouts and other scripts manually. Use selectable text or paste for regional scripts.
+- One import supports up to 10 pages, 50 MB per file and 100,000 total characters. Long pages are divided into smaller sections. Only the section you open, the language, optional class and any follow-up question go to the Cloudflare Worker.
+- The Worker requests structured material from Workers AI with Gemma 4. The browser uses the answers to select the starting depth, learning format, vocabulary support and English level. Answers to the checks stay on the device. Scores are informal learning cues.
+- Guided lessons and saved notes can reopen after the first successful online load and cache installation. There are four guided topics in Hindi and one in each other language. Some controls use English. New AI explanations and follow-ups need a connection and available quota. Verify important facts against a textbook.
+- Saving is optional. Saved lessons include the selected text and responses in browser storage. Anyone sharing that browser profile could see them. Clearing site data removes them. There is no student database, analytics script or file upload service.
+
+## Publish once as the owner
+
+Use a trusted copy of the code and Node.js 24 on the developer machine. The app and backend deploy together to one Cloudflare Worker. A static-only host will leave the AI routes unavailable.
+
+```sh
+git clone https://github.com/sunnykumar-dev-105/jigyasa.git
+cd jigyasa
+npm ci
+npm test
+npx wrangler login
+npm run deploy
+```
+
+Select the intended Cloudflare account and set up a workers.dev subdomain if asked. Check that the Worker name in [wrangler.jsonc](wrangler.jsonc) is unused before first deployment. Open the resulting HTTPS link and try a new topic and a follow-up before sharing it. No separate API key or Supabase account is needed.
+
+Use the Workers Free plan to stay within the [free AI allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/). New AI requests may fail when the daily allocation is exhausted. A per-IP limit of 10 requests per minute helps with bursts. Public endpoints can still consume the shared allocation. Review access, child privacy requirements and the [model terms](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) before opening the service to students.
+
+This repository includes no automatic deployment workflow. Keep deployment manual and review changes, including install scripts, before running them. Never commit credentials or share a Cloudflare login. A collaborator can use a fork and a separate Cloudflare account to run an independent copy.
+
+## Development and checks
+
+- `npm run dev` serves the frontend. For full-stack development after Cloudflare login, run `npm run build` followed by `npm start`. The AI binding runs remotely and uses account quota even in local development.
+- `npm test` checks section splitting, learning paths, guided material, request validation, error handling and the Worker contract using a test binding.
+- `npm run build` prepares OCR assets and app icons, checks TypeScript and builds the offline asset list. `npx wrangler deploy --dry-run` checks packaging without publishing.

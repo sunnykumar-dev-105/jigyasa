@@ -1,0 +1,12 @@
+{
+  "name": "Jigyasa · Learn in your language",
+  "short_name": "Jigyasa",
+  "display": "standalone",
+  "start_url": "/",
+  "theme_color": "#14685e",
+  "background_color": "#faf9f3",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

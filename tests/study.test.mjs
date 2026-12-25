@@ -1,0 +1,139 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { chunkPages, isPack, languages, path, tests } from "../src/engine.ts";
+import { sample } from "../src/samples.ts";
+import { higher } from "../src/higher.ts";
+import worker from "../worker/index.ts";
+
+const lesson = sample("hi");
+const base = { source: "Evaporation", lang: "hi", grade: 0 };
+function post(body = base, options = {}) {
+  return new Request(
+    "https://learn.test/api/" + (options.endpoint || "lesson"),
+    {
+      method: "POST",
+      headers: {
+        Origin: options.origin || "https://learn.test",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    },
+  );
+}
+function env(value = lesson, success = true) {
+  return {
+    LESSON_LIMIT: { limit: async () => ({ success }) },
+    AI: {
+      run: async () => ({
+        choices: [{ message: { content: JSON.stringify(value) } }],
+      }),
+    },
+  };
+}
+test("all guided lessons have a usable question and answer set", () => {
+  for (const p of [
+    ...Object.keys(languages).map((l) => sample(l)),
+    sample("hi", 1),
+    ...higher.map((l) => l.pack),
+  ]) {
+    assert.ok(isPack(p), p.title);
+    for (const k of tests) assert.notEqual(p[k].correct, p[k].distractor);
+  }
+});
+test("separate concept, English and presentation choices", () => {
+  assert.deepEqual(path([2, 1, 0, 1, 2]), {
+    idea: true,
+    words: true,
+    line: false,
+    stage: 0,
+    tab: 2,
+  });
+  assert.equal(path([1, 1, 1, 0, 1]).stage, 1);
+  assert.equal(path([1, 1, 1, 1, 0]).stage, 2);
+});
+test("chapter boundaries retain page numbers and all non-space content", () => {
+  const pages = Array.from({ length: 10 }, (_, i) =>
+    i === 3
+      ? ""
+      : i % 2
+        ? "भारत के लोग। ".repeat(900)
+        : "Earth's moon. 🌔 ".repeat(1000),
+  );
+  const parts = chunkPages(pages);
+  for (const [index, page] of pages.entries()) {
+    const matches = parts.filter((p) => p.page === index + 1);
+    assert.equal(
+      matches
+        .map((p) => p.source)
+        .join("")
+        .replaceAll(/\s/g, ""),
+      page.replaceAll(/\s/g, ""),
+    );
+    for (const p of matches)
+      assert.ok(
+        p.source.length <= (index % 2 ? 2100 : 3400) && p.source.isWellFormed(),
+      );
+  }
+});
+test("single terms and mathematical inputs stay intact", () => {
+  for (const word of ["π", "x² - 3 = 0", "प्रकाश"])
+    assert.equal(chunkPages([word])[0].source, word);
+});
+test("worker accepts full lessons and disables caching", async () => {
+  const res = await worker.fetch(post(), env());
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await res.json(), lesson);
+});
+test("worker declines incomplete and ambiguous quizzes", async () => {
+  for (const p of [
+    {},
+    { ...lesson, words: [] },
+    { ...lesson, term: { ...lesson.term, correct: lesson.term.distractor } },
+  ]) {
+    assert.equal((await worker.fetch(post(), env(p))).status, 502);
+  }
+  assert.equal(
+    (await worker.fetch(post(), env({ needContext: true }))).status,
+    422,
+  );
+});
+test("rejects other origins, bad schema and oversized inputs before inference", async () => {
+  const noAI = {};
+  assert.equal(
+    (await worker.fetch(post(base, { origin: "https://elsewhere.test" }), noAI))
+      .status,
+    403,
+  );
+  for (const data of [
+    { lang: "constructor" },
+    { source: " " },
+    { source: "a".repeat(3401) },
+    { grade: 5 },
+    { grade: 13 },
+    { grade: 6.2 },
+    { filler: "a".repeat(19000) },
+  ])
+    assert.equal(
+      (await worker.fetch(post({ ...base, ...data }), noAI)).status,
+      400,
+    );
+});
+test("reports missing service or exhausted budget without inventing a lesson", async () => {
+  assert.equal((await worker.fetch(post(), {})).status, 503);
+  assert.equal((await worker.fetch(post(), env(lesson, false))).status, 429);
+  const provider = env();
+  provider.AI.run = async () => {
+    throw Error("quota exceeded");
+  };
+  assert.equal((await worker.fetch(post(), provider)).status, 429);
+});
+test("follow-up mode has separate validation", async () => {
+  const opts = { endpoint: "ask" };
+  assert.equal((await worker.fetch(post(base, opts), env())).status, 400);
+  const req = post({ ...base, question: "Can it happen in shade?" }, opts);
+  assert.deepEqual(
+    await (await worker.fetch(req, env({ answer: "Yes." }))).json(),
+    { answer: "Yes." },
+  );
+});
