@@ -1,10 +1,32 @@
+<div align="center">
+
+<img src="public/logo.svg" width="105" alt="Jigyasa logo">
+
 # Jigyasa · जिज्ञासा
+
+**Understand in your language. Build confidence in English.**
+
+[Open the live learning app](https://jigyasa.skapps105.workers.dev/) · [Explore the project portfolio](https://github.com/sunnykumar-dev-105/sunnykumar-dev-105/blob/main/PROJECTS.md)
+
+</div>
+
+## Why Jigyasa?
+
+Students moving between school systems or languages can face a double challenge: understanding a concept while learning the language in which it is taught. Jigyasa explores a workflow that separates conceptual understanding, English vocabulary and exam-style practice.
+
+## The product
 
 A multilingual study companion for classes 6–12. A learner can bring a school question, a paragraph or a chapter, understand the idea in a familiar language, then practise using the English words from the lesson.
 
 [Open Jigyasa](https://jigyasa.skapps105.workers.dev/) · [Source code](https://github.com/sunnykumar-dev-105/jigyasa)
 
-**Quick start** — Choose a language, try the guided evaporation lesson and answer the short check. For a custom lesson, paste a paragraph, tap **Teach me**, then explore **Learn**, **English**, **Practice** and **Notes**. Try “How does a moving magnet induce a current in a coil? Explain electromagnetic induction.” Move the magnet towards the coil, stop it and reverse direction.
+**Start learning** — Choose a language, try the guided evaporation lesson and answer the short check. For a custom lesson, paste a paragraph, tap **Teach me**, then explore **Learn**, **English**, **Practice** and **Notes**. Try “How does a moving magnet induce a current in a coil? Explain electromagnetic induction.” Move the magnet towards the coil, stop it and reverse direction.
+
+| Learning input | Learning journey | Revision |
+| :--- | :--- | :--- |
+| Text, PDF, photo or topic | Diagnostic questions, explanation, diagrams, examples and follow-ups | Vocabulary, practice, notes and optional print/PDF |
+
+The hosted demo is available without installing a developer environment. AI generation needs internet access and available service quota; educational effectiveness has not been established through a controlled study.
 
 ## How to study
 
