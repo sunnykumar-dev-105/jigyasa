@@ -14,6 +14,36 @@
 
 Students moving between school systems or languages can face a double challenge: understanding a concept while learning the language in which it is taught. Jigyasa explores a workflow that separates conceptual understanding, English vocabulary and exam-style practice.
 
+## One lesson, two different difficulties
+
+[![Hindi study entry with camera, text and PDF input](docs/tour/hindi.webp)](https://jigyasa.skapps105.workers.dev/)
+
+Try **“Why does a second lamp stay on when one parallel branch opens?”** A learner might predict the right result and still struggle with the term *potential difference*. Repeating the physics explanation alone would miss that distinction.
+
+| Check the idea and the wording | Let the learner choose a format |
+|---|---|
+| ![Diagnostic question with Hinglish support](docs/tour/check.webp) | ![Fifth response selects steps, an example or words](docs/tour/format.webp) |
+| **Work through a concrete example** | **Explain the idea in English** |
+| ![A twelve-volt example and a follow-up question](docs/tour/example.webp) | ![Technical vocabulary and a simple English answer](docs/tour/english.webp) |
+
+The example uses a 12 V supply with 6 Ω and 3 Ω branches. The voltage is the same, while the currents are 2 A and 4 A. A useful transfer question changes one resistance and asks which current changes. Learners can save notes, revisit the question and test themselves without looking at the worked answer.
+
+<details><summary><strong>How the starting route works · inspect all 81 patterns</strong></summary>
+
+The [routing function](src/engine.ts) checks concept, application, vocabulary and sentence comprehension. Each ordinary answer can be correct, incorrect or uncertain. The fifth choice sets the presentation format independently.
+
+| First four responses | Initial support | Patterns |
+|---|---|---:|
+| At least one subject check missed or uncertain | Foundations and mixed language | 72 |
+| Both subject checks correct, English support needed | Simple English | 8 |
+| All correct | Model answer | 1 |
+
+These are combinations of inputs, not learner frequencies. The [working-paper audit revision](https://github.com/sunnykumar-dev-105/jigyasa/tree/f593c18853b95d0edac7fffd969425c67df027fd) passed its 22 automated tests. Mocked inference checks cannot establish teaching quality. A proposed study would compare unaided conceptual transfer and English expression separately after equal study time.
+
+[Run the enumeration](docs/route-audit.mjs) with `node --experimental-strip-types docs/route-audit.mjs` from the repository root using Node 24.
+
+</details>
+
 ## The product
 
 A multilingual study companion for classes 6–12. A learner can bring a school question, a paragraph or a chapter, understand the idea in a familiar language, then practise using the English words from the lesson.
