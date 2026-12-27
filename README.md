@@ -10,6 +10,8 @@
 
 </div>
 
+[**Try the lesson routing example**](https://sunnykumar-dev-105.github.io/#jigyasa) · [Run the independent check of 243 combinations](docs/route-audit.mjs)
+
 ## Why Jigyasa?
 
 Students moving between school systems or languages can face a double challenge: understanding a concept while learning the language in which it is taught. Jigyasa explores a workflow that separates conceptual understanding, English vocabulary and exam-style practice.
